@@ -1,0 +1,13 @@
+*.log
+*.js.map
+*.ts
+node_modules/
+src/
+scripts/
+imgs/*.svg
+imgs/**/*.svg
+tsconfig.json
+package*.json
+.sdignore
+README.md
+.git

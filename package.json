@@ -1,0 +1,30 @@
+{
+  "name": "com.keyupdown.macro",
+  "version": "1.0.0",
+  "description": "Stream Deck plugin: different shortcuts on key down and key up",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "rollup -c && node scripts/copy-assets.mjs",
+    "watch": "rollup -c -w --watch.onEnd=\"streamdeck restart com.keyupdown.macro\"",
+    "link": "streamdeck link com.keyupdown.macro.sdPlugin",
+    "unlink": "streamdeck unlink com.keyupdown.macro.sdPlugin",
+    "pack": "npm run build && streamdeck pack com.keyupdown.macro.sdPlugin"
+  },
+  "dependencies": {
+    "@elgato/streamdeck": "^2.1.0"
+  },
+  "devDependencies": {
+    "@rollup/plugin-commonjs": "^29.0.2",
+    "@rollup/plugin-node-resolve": "^16.0.3",
+    "@rollup/plugin-terser": "^1.0.0",
+    "@rollup/plugin-typescript": "^12.3.0",
+    "@tsconfig/node20": "^20.1.9",
+    "@types/node": "^20.0.0",
+    "esbuild": "^0.21.0",
+    "rollup": "^4.60.4",
+    "sharp": "^0.34.5",
+    "tslib": "^2.8.1",
+    "typescript": "^5.4.0"
+  }
+}

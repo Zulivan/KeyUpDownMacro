@@ -1,0 +1,61 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "com.keyupdown.macro",
+  "Name": "KeyUpDown Macro",
+  "Author": "KeyUpDown Macro",
+  "Description": "Assign a different keyboard shortcut to key down and key up — perfect for the Stream Deck Pedal.",
+  "Version": "1.0.0.0",
+  "Icon": "imgs/plugin/icon",
+  "CodePath": "bin/plugin.js",
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "SDKVersion": 3,
+  "Nodejs": {
+    "Version": "24",
+    "Debug": "enabled"
+  },
+  "Category": "KeyUpDown Macro",
+  "CategoryIcon": "imgs/plugin/icon",
+  "Actions": [
+    {
+      "UUID": "com.keyupdown.macro.key-macro",
+      "Name": "Key Macro",
+      "Icon": "imgs/actions/key-macro/action",
+      "Tooltip": "Send one shortcut on press, another on release.",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "ui/inspector.html",
+      "States": [
+        {
+          "Image": "imgs/actions/key-macro/state"
+        }
+      ]
+    },
+    {
+      "UUID": "com.keyupdown.macro.updown-logic",
+      "Name": "UpDown Logic",
+      "Icon": "imgs/actions/updown-logic/action",
+      "Tooltip": "Icon changes to show pressed (↓) or released (↑) state, each sending its own shortcut.",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "ui/inspector-updown.html",
+      "States": [
+        {
+          "Image": "imgs/actions/updown-logic/state0",
+          "Name": "Released"
+        },
+        {
+          "Image": "imgs/actions/updown-logic/state1",
+          "Name": "Pressed"
+        }
+      ]
+    }
+  ]
+}

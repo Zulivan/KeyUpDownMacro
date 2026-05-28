@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UpDown Logic Settings</title>
+  <script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+  <style>
+    .shortcut-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .shortcut-row input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      height: 24px;
+      background: var(--sdpi-background, #1e1e1e);
+      border: 1px solid var(--sdpi-bordercolor, #3d3d3d);
+      border-radius: 3px;
+      color: var(--sdpi-color, #d8d8d8);
+      font-family: var(--sdpi-font-family, system-ui, sans-serif);
+      font-size: var(--sdpi-fontsize, 9pt);
+      padding: 0 6px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .shortcut-row input[type="text"]:hover {
+      border-color: var(--sdpi-bordercolor-focus, #5a5a5a);
+    }
+
+    .shortcut-row input[type="text"].recording {
+      border-color: var(--sdpi-accent, #4c9be8);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { border-color: var(--sdpi-accent, #4c9be8); }
+      50%       { border-color: transparent; }
+    }
+
+    .shortcut-row button {
+      height: 24px;
+      padding: 0 8px;
+      background: var(--sdpi-background, #1e1e1e);
+      border: 1px solid var(--sdpi-bordercolor, #3d3d3d);
+      border-radius: 3px;
+      color: var(--sdpi-color, #d8d8d8);
+      font-family: var(--sdpi-font-family, system-ui, sans-serif);
+      font-size: var(--sdpi-fontsize, 9pt);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .shortcut-row button:hover {
+      background: var(--sdpi-bordercolor, #3d3d3d);
+    }
+
+    .hint {
+      color: var(--sdpi-color-secondary, #7d7d7d);
+      font-size: 8pt;
+      padding: 0 12px 6px 108px;
+    }
+
+    .state-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px 4px 108px;
+      font-size: 8pt;
+      color: var(--sdpi-color-secondary, #7d7d7d);
+    }
+
+    .state-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #3d3d3d;
+    }
+
+    .state-dot.up { background: #e87c4c; }
+    .state-dot.down { background: #4c9be8; }
+  </style>
+</head>
+<body>
+  <!-- Required for sdpi-components WebSocket init -->
+  <sdpi-item style="display:none"><span></span></sdpi-item>
+
+  <sdpi-item label="↑ On Release">
+    <div class="shortcut-row">
+      <input id="keyUpShortcut" type="text" placeholder="Click to record…" readonly />
+      <button id="clearUp">Clear</button>
+    </div>
+  </sdpi-item>
+  <p class="hint">Sent when you RELEASE — icon shows ↑ (orange)</p>
+
+  <sdpi-item label="↓ On Press">
+    <div class="shortcut-row">
+      <input id="keyDownShortcut" type="text" placeholder="Click to record…" readonly />
+      <button id="clearDown">Clear</button>
+    </div>
+  </sdpi-item>
+  <p class="hint">Sent when you PRESS — icon shows ↓ (blue)</p>
+
+  <sdpi-item label="Press enabled">
+    <input id="keyDownEnabled" type="checkbox" />
+  </sdpi-item>
+  <sdpi-item label="Release enabled">
+    <input id="keyUpEnabled" type="checkbox" />
+  </sdpi-item>
+
+  <script>
+    const MODIFIERS = new Set(["Control", "Shift", "Alt", "Meta"]);
+    const KEY_MAP = {
+      " ": "Space", Enter: "Enter", Escape: "Esc", Tab: "Tab",
+      Backspace: "Backspace", Delete: "Delete", Insert: "Insert",
+      Home: "Home", End: "End", PageUp: "PageUp", PageDown: "PageDown",
+      ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right",
+    };
+
+    let settings = {
+      keyDownShortcut: "",
+      keyUpShortcut:   "",
+      keyDownEnabled:  true,
+      keyUpEnabled:    true,
+      label:           "",
+    };
+
+    function applyToUI() {
+      document.getElementById("keyDownShortcut").value  = settings.keyDownShortcut;
+      document.getElementById("keyUpShortcut").value    = settings.keyUpShortcut;
+      document.getElementById("keyDownEnabled").checked = settings.keyDownEnabled !== false;
+      document.getElementById("keyUpEnabled").checked   = settings.keyUpEnabled !== false;
+    }
+
+    function mergeAndApply(s) {
+      if (!s || typeof s !== "object") return;
+      settings = {
+        keyDownShortcut: s.keyDownShortcut ?? settings.keyDownShortcut,
+        keyUpShortcut:   s.keyUpShortcut   ?? settings.keyUpShortcut,
+        keyDownEnabled:  s.keyDownEnabled   ?? settings.keyDownEnabled,
+        keyUpEnabled:    s.keyUpEnabled     ?? settings.keyUpEnabled,
+        label:           s.label            ?? settings.label,
+      };
+      applyToUI();
+    }
+
+    applyToUI();
+
+    SDPIComponents.streamDeckClient.getSettings().then(s => {
+      const data = s?.settings ?? s;
+      if (data && typeof data === "object" && Object.keys(data).length > 0) mergeAndApply(data);
+    });
+
+    async function save() {
+      await SDPIComponents.streamDeckClient.setSettings({ ...settings });
+    }
+
+    function buildShortcut(e) {
+      const parts = [];
+      if (e.ctrlKey)  parts.push("Ctrl");
+      if (e.shiftKey) parts.push("Shift");
+      if (e.altKey)   parts.push("Alt");
+      const key = e.key;
+      if (!MODIFIERS.has(key)) {
+        const mapped = KEY_MAP[key];
+        if (mapped) {
+          parts.push(mapped);
+        } else if (key.startsWith("F") && !isNaN(parseInt(key.slice(1)))) {
+          parts.push(key);
+        } else if (key.length === 1) {
+          parts.push(key.toUpperCase());
+        } else {
+          return null;
+        }
+      }
+      return parts.length > 0 && !MODIFIERS.has(key) ? parts.join("+") : null;
+    }
+
+    function setupRecorder(inputId, settingKey, clearBtnId) {
+      const input = document.getElementById(inputId);
+      const clearBtn = document.getElementById(clearBtnId);
+
+      input.addEventListener("focus", () => {
+        input.classList.add("recording");
+        input.placeholder = "Press your shortcut…";
+      });
+      input.addEventListener("blur", () => {
+        input.classList.remove("recording");
+        input.placeholder = "Click to record…";
+      });
+      input.addEventListener("keydown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const shortcut = buildShortcut(e);
+        if (!shortcut) return;
+        input.value = shortcut;
+        settings[settingKey] = shortcut;
+        input.blur();
+        save();
+      });
+      clearBtn.addEventListener("click", () => {
+        input.value = "";
+        settings[settingKey] = "";
+        save();
+      });
+    }
+
+    setupRecorder("keyDownShortcut", "keyDownShortcut", "clearDown");
+    setupRecorder("keyUpShortcut",   "keyUpShortcut",   "clearUp");
+
+    document.getElementById("keyDownEnabled").addEventListener("change", (e) => {
+      settings.keyDownEnabled = e.target.checked;
+      save();
+    });
+    document.getElementById("keyUpEnabled").addEventListener("change", (e) => {
+      settings.keyUpEnabled = e.target.checked;
+      save();
+    });
+  </script>
+</body>
+</html>

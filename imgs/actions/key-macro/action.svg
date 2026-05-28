@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+  <rect width="72" height="72" rx="12" fill="#1a1a2e"/>
+  <!-- Arrow down -->
+  <polygon points="36,16 50,32 42,32 42,44 30,44 30,32 22,32" fill="#4c9be8" opacity="0.9"/>
+  <!-- Arrow up -->
+  <polygon points="36,56 50,40 42,40 42,28 30,28 30,40 22,40" fill="#4c9be8" opacity="0.4" transform="translate(0,56) scale(1,-1)"/>
+</svg>

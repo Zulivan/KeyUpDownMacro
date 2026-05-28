@@ -1,0 +1,10 @@
+node_modules/
+dist/
+logs/
+
+# Build output (copied into plugin)
+com.keyupdown.macro.sdPlugin/ui/
+com.keyupdown.macro.sdPlugin/imgs/
+
+# Elgato packaging
+*.streamDeckPlugin

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+  <rect width="72" height="72" rx="12" fill="#1a1a2e"/>
+  <!-- Up arrow centered — released state -->
+  <polygon points="36,14 52,34 43,34 43,54 29,54 29,34 20,34" fill="#e87c4c" opacity="0.9"/>
+</svg>
