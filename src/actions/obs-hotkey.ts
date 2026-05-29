@@ -6,9 +6,12 @@ import {
   SendToPluginEvent,
   SingletonAction,
   WillAppearEvent,
-  WillDisappearEvent,
   streamDeck,
 } from "@elgato/streamdeck";
+
+export interface ObsRegistry {
+  obsRegistry?: Record<string, ObsHotkeySettings>;
+}
 import { ObsWebSocket } from "../obs-websocket.js";
 import { setObsStatus, setObsConnectCallback } from "../keyboard.js";
 
@@ -93,22 +96,33 @@ export class ObsHotkeyAction extends SingletonAction<ObsHotkeySettings> {
     this.getConn(contextId, { ...DEFAULT_SETTINGS, ...settings });
   }
 
+  private async saveToRegistry(contextId: string, settings: ObsHotkeySettings): Promise<void> {
+    const global = await streamDeck.settings.getGlobalSettings<ObsRegistry>();
+    const registry = global.obsRegistry ?? {};
+    registry[contextId] = settings;
+    await streamDeck.settings.setGlobalSettings<ObsRegistry>({ ...global, obsRegistry: registry });
+  }
+
+  async initAllFromRegistry(): Promise<void> {
+    const global = await streamDeck.settings.getGlobalSettings<ObsRegistry>();
+    const registry = global.obsRegistry ?? {};
+    for (const [contextId, settings] of Object.entries(registry)) {
+      this.getConn(contextId, { ...DEFAULT_SETTINGS, ...settings });
+    }
+  }
+
   override async onWillAppear(ev: WillAppearEvent<ObsHotkeySettings>): Promise<void> {
     const settings = { ...DEFAULT_SETTINGS, ...ev.payload.settings as Partial<ObsHotkeySettings> };
     await ev.action.setTitle(settings.label || this.buildTitle(settings));
     this.getConn(ev.action.id, settings);
-  }
-
-  override async onWillDisappear(ev: WillDisappearEvent<ObsHotkeySettings>): Promise<void> {
-    const conn = this.connections.get(ev.action.id);
-    if (conn) { conn.destroy(); this.connections.delete(ev.action.id); }
+    this.saveToRegistry(ev.action.id, settings);
   }
 
   override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<ObsHotkeySettings>): Promise<void> {
     const settings = { ...DEFAULT_SETTINGS, ...ev.payload.settings };
     await ev.action.setTitle(settings.label || this.buildTitle(settings));
     this.getConn(ev.action.id, settings);
-    // Send current status to PI immediately after settings change
+    this.saveToRegistry(ev.action.id, settings);
     const conn = this.connections.get(ev.action.id);
     if (conn) this.pushStatus(conn.status);
   }

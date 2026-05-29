@@ -13,10 +13,12 @@ setObsConnectCallback((contextId, settings) => {
   obsAction.connectFromHttp(contextId, settings as ObsHotkeySettings);
 });
 
-streamDeck.connect().catch((err) => {
-  console.error("[plugin] connect() failed:", err.message);
-  process.exit(1);
-});
+streamDeck.connect()
+  .then(() => obsAction.initAllFromRegistry())
+  .catch((err) => {
+    console.error("[plugin] connect() failed:", err.message);
+    process.exit(1);
+  });
 
 warmupKeyboard();
 startWindowServer();
