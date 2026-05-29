@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72">
+  <rect width="72" height="72" rx="12" fill="#1a1a2e"/>
+  <!-- Down arrow -->
+  <text x="36" y="28" text-anchor="middle" dominant-baseline="central" fill="#4c9be8" font-family="sans-serif" font-size="18">↓</text>
+  <!-- Up arrow -->
+  <text x="36" y="50" text-anchor="middle" dominant-baseline="central" fill="#4c9be8" font-family="sans-serif" font-size="18" opacity="0.5">↑</text>
+</svg>

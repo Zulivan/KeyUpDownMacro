@@ -59,6 +59,24 @@
       background: var(--sdpi-bordercolor, #3d3d3d);
     }
 
+    .shortcut-row select {
+      flex: 1;
+      min-width: 0;
+      height: 24px;
+      background: var(--sdpi-background, #1e1e1e);
+      border: 1px solid var(--sdpi-bordercolor, #3d3d3d);
+      border-radius: 3px;
+      color: var(--sdpi-color, #d8d8d8);
+      font-family: var(--sdpi-font-family, system-ui, sans-serif);
+      font-size: var(--sdpi-fontsize, 9pt);
+      padding: 0 4px;
+      outline: none;
+    }
+
+    .shortcut-row select:hover {
+      border-color: var(--sdpi-bordercolor-focus, #5a5a5a);
+    }
+
     .hint {
       color: var(--sdpi-color-secondary, #7d7d7d);
       font-size: 8pt;
@@ -93,6 +111,21 @@
     <input id="keyUpEnabled" type="checkbox" />
   </sdpi-item>
 
+  <sdpi-item label="Background send">
+    <input id="targetWindowEnabled" type="checkbox" />
+  </sdpi-item>
+  <div id="targetWindowRow" style="display:none">
+    <sdpi-item label="Target window">
+      <div class="shortcut-row">
+        <select id="targetWindow">
+          <option value="">(select a window)</option>
+        </select>
+        <button id="refreshWindows" title="Refresh window list">↺</button>
+      </div>
+    </sdpi-item>
+    <p class="hint">Send keys to this window even when it's in the background</p>
+  </div>
+
 
   <script>
     const MODIFIERS = new Set(["Control", "Shift", "Alt", "Meta"]);
@@ -109,13 +142,17 @@
       keyDownEnabled:  true,
       keyUpEnabled:    true,
       label:           "",
+      targetWindow:    "",
     };
 
     function applyToUI() {
-      document.getElementById("keyDownShortcut").value  = settings.keyDownShortcut;
-      document.getElementById("keyUpShortcut").value    = settings.keyUpShortcut;
-      document.getElementById("keyDownEnabled").checked = settings.keyDownEnabled !== false;
-      document.getElementById("keyUpEnabled").checked   = settings.keyUpEnabled !== false;
+      document.getElementById("keyDownShortcut").value       = settings.keyDownShortcut;
+      document.getElementById("keyUpShortcut").value         = settings.keyUpShortcut;
+      document.getElementById("keyDownEnabled").checked      = settings.keyDownEnabled !== false;
+      document.getElementById("keyUpEnabled").checked        = settings.keyUpEnabled !== false;
+      document.getElementById("targetWindowEnabled").checked = !!settings.targetWindow;
+      document.getElementById("targetWindowRow").style.display = settings.targetWindow ? "" : "none";
+      document.getElementById("targetWindow").value          = settings.targetWindow || "";
     }
 
     function mergeAndApply(s) {
@@ -126,6 +163,7 @@
         keyDownEnabled:  s.keyDownEnabled   ?? settings.keyDownEnabled,
         keyUpEnabled:    s.keyUpEnabled     ?? settings.keyUpEnabled,
         label:           s.label            ?? settings.label,
+        targetWindow:    s.targetWindow     ?? settings.targetWindow,
       };
       applyToUI();
     }
@@ -141,6 +179,13 @@
       await SDPIComponents.streamDeckClient.setSettings({ ...settings });
     }
 
+    const NUMPAD_CODES = {
+      Numpad0: "Num0", Numpad1: "Num1", Numpad2: "Num2", Numpad3: "Num3", Numpad4: "Num4",
+      Numpad5: "Num5", Numpad6: "Num6", Numpad7: "Num7", Numpad8: "Num8", Numpad9: "Num9",
+      NumpadDecimal: "NumDecimal", NumpadAdd: "NumAdd", NumpadSubtract: "NumSubtract",
+      NumpadMultiply: "NumMultiply", NumpadDivide: "NumDivide",
+    };
+
     function buildShortcut(e) {
       const parts = [];
       if (e.ctrlKey)  parts.push("Ctrl");
@@ -148,15 +193,20 @@
       if (e.altKey)   parts.push("Alt");
       const key = e.key;
       if (!MODIFIERS.has(key)) {
-        const mapped = KEY_MAP[key];
-        if (mapped) {
-          parts.push(mapped);
-        } else if (key.startsWith("F") && !isNaN(parseInt(key.slice(1)))) {
-          parts.push(key);
-        } else if (key.length === 1) {
-          parts.push(key.toUpperCase());
+        const numpad = NUMPAD_CODES[e.code];
+        if (numpad) {
+          parts.push(numpad);
         } else {
-          return null;
+          const mapped = KEY_MAP[key];
+          if (mapped) {
+            parts.push(mapped);
+          } else if (key.startsWith("F") && !isNaN(parseInt(key.slice(1)))) {
+            parts.push(key);
+          } else if (key.length === 1) {
+            parts.push(key.toUpperCase());
+          } else {
+            return null;
+          }
         }
       }
       return parts.length > 0 && !MODIFIERS.has(key) ? parts.join("+") : null;
@@ -202,6 +252,61 @@
       settings.keyUpEnabled = e.target.checked;
       save();
     });
+
+    const selectEl = document.getElementById("targetWindow");
+
+    function populateWindowList(windows, currentValue) {
+      selectEl.innerHTML = '<option value="">(active window)</option>';
+      // Always keep current value even if not in list
+      const inList = windows.some(w => w.name === currentValue);
+      if (currentValue && !inList) {
+        const opt = document.createElement("option");
+        opt.value = currentValue;
+        opt.textContent = currentValue;
+        selectEl.appendChild(opt);
+      }
+      for (const w of windows) {
+        const opt = document.createElement("option");
+        opt.value = w.name;
+        opt.textContent = w.title ? `${w.name}  —  ${w.title}` : w.name;
+        selectEl.appendChild(opt);
+      }
+      selectEl.value = currentValue || "";
+    }
+
+    document.getElementById("targetWindowEnabled").addEventListener("change", (e) => {
+      if (e.target.checked) {
+        document.getElementById("targetWindowRow").style.display = "";
+        refreshWindows();
+      } else {
+        document.getElementById("targetWindowRow").style.display = "none";
+        settings.targetWindow = "";
+        save();
+      }
+    });
+
+    selectEl.addEventListener("change", (e) => {
+      settings.targetWindow = e.target.value;
+      save();
+    });
+
+    async function refreshWindows() {
+      const btn = document.getElementById("refreshWindows");
+      btn.disabled = true;
+      btn.textContent = "…";
+      try {
+        const res = await fetch("http://127.0.0.1:57432/");
+        const windows = await res.json();
+        populateWindowList(windows, settings.targetWindow);
+      } catch {}
+      btn.disabled = false;
+      btn.textContent = "↺";
+    }
+
+    document.getElementById("refreshWindows").addEventListener("click", refreshWindows);
+
+    // Auto-refresh on load
+    SDPIComponents.streamDeckClient.getSettings().then(() => refreshWindows());
   </script>
 </body>
 </html>

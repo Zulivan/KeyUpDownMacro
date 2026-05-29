@@ -8,3 +8,4 @@ com.keyupdown.macro.sdPlugin/imgs/
 
 # Elgato packaging
 *.streamDeckPlugin
+.claude

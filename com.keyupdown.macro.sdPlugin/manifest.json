@@ -56,6 +56,20 @@
           "Name": "Pressed"
         }
       ]
+    },
+    {
+      "UUID": "com.keyupdown.macro.obs-hotkey",
+      "Name": "OBS Hotkey",
+      "Icon": "imgs/actions/obs-hotkey/action",
+      "Tooltip": "Trigger OBS hotkeys via WebSocket — works even when OBS ignores simulated keystrokes.",
+      "Controllers": ["Keypad"],
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "ui/inspector-obs.html",
+      "States": [
+        {
+          "Image": "imgs/actions/obs-hotkey/state"
+        }
+      ]
     }
   ]
 }

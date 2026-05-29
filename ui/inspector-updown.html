@@ -159,6 +159,13 @@
       await SDPIComponents.streamDeckClient.setSettings({ ...settings });
     }
 
+    const NUMPAD_CODES = {
+      Numpad0: "Num0", Numpad1: "Num1", Numpad2: "Num2", Numpad3: "Num3", Numpad4: "Num4",
+      Numpad5: "Num5", Numpad6: "Num6", Numpad7: "Num7", Numpad8: "Num8", Numpad9: "Num9",
+      NumpadDecimal: "NumDecimal", NumpadAdd: "NumAdd", NumpadSubtract: "NumSubtract",
+      NumpadMultiply: "NumMultiply", NumpadDivide: "NumDivide",
+    };
+
     function buildShortcut(e) {
       const parts = [];
       if (e.ctrlKey)  parts.push("Ctrl");
@@ -166,15 +173,20 @@
       if (e.altKey)   parts.push("Alt");
       const key = e.key;
       if (!MODIFIERS.has(key)) {
-        const mapped = KEY_MAP[key];
-        if (mapped) {
-          parts.push(mapped);
-        } else if (key.startsWith("F") && !isNaN(parseInt(key.slice(1)))) {
-          parts.push(key);
-        } else if (key.length === 1) {
-          parts.push(key.toUpperCase());
+        const numpad = NUMPAD_CODES[e.code];
+        if (numpad) {
+          parts.push(numpad);
         } else {
-          return null;
+          const mapped = KEY_MAP[key];
+          if (mapped) {
+            parts.push(mapped);
+          } else if (key.startsWith("F") && !isNaN(parseInt(key.slice(1)))) {
+            parts.push(key);
+          } else if (key.length === 1) {
+            parts.push(key.toUpperCase());
+          } else {
+            return null;
+          }
         }
       }
       return parts.length > 0 && !MODIFIERS.has(key) ? parts.join("+") : null;

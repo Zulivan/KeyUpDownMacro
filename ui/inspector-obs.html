@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OBS Hotkey Settings</title>
+  <script>
+    // Capture action context before sdpi-components loads
+    let _actionContext = null;
+    window.connectElgatoStreamDeckSocket = function(port, uuid, registerEvent, info, actionInfo) {
+      _actionContext = JSON.parse(actionInfo).context;
+    };
+  </script>
+  <script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+  <style>
+    .shortcut-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+    }
+    .sdpi-input {
+      width: 100%;
+      box-sizing: border-box;
+      height: 26px;
+      background: #3c3c3c;
+      border: 1px solid #3c3c3c;
+      border-radius: 3px;
+      color: var(--sdpi-color, #d8d8d8);
+      font-family: var(--sdpi-font-family, system-ui, sans-serif);
+      font-size: var(--sdpi-fontsize, 9pt);
+      padding: 0 8px;
+      outline: none;
+    }
+    .sdpi-input:focus {
+      border-color: #5a5a5a;
+    }
+    .shortcut-row input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      height: 26px;
+      background: #3c3c3c;
+      border: 1px solid #3c3c3c;
+      border-radius: 3px;
+      color: var(--sdpi-color, #d8d8d8);
+      font-family: var(--sdpi-font-family, system-ui, sans-serif);
+      font-size: var(--sdpi-fontsize, 9pt);
+      padding: 0 8px;
+      outline: none;
+      cursor: pointer;
+    }
+    .shortcut-row input[type="text"]:hover {
+      border-color: #5a5a5a;
+    }
+    .shortcut-row input[type="text"].recording {
+      border-color: var(--sdpi-accent, #4c9be8);
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { border-color: var(--sdpi-accent, #4c9be8); }
+      50%       { border-color: transparent; }
+    }
+
+    .hint {
+      color: var(--sdpi-color-secondary, #7d7d7d);
+      font-size: 8pt;
+      padding: 0 12px 6px 108px;
+    }
+    button {
+      height: 26px;
+      padding: 0 10px;
+      background: #2d2d2d;
+      border: none;
+      border-radius: 3px;
+      color: var(--sdpi-color, #d8d8d8);
+      font-family: var(--sdpi-font-family, system-ui, sans-serif);
+      font-size: var(--sdpi-fontsize, 9pt);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover {
+      background: #3a3a3a;
+    }
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px 4px 108px;
+      font-size: 8pt;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #555;
+      flex-shrink: 0;
+    }
+    .status-dot.connected    { background: #4caf50; }
+    .status-dot.connecting   { background: #ff9800; }
+    .status-dot.disconnected { background: #555; }
+    .status-dot.error        { background: #f44336; }
+    .status-text {
+      color: var(--sdpi-color-secondary, #7d7d7d);
+    }
+  </style>
+</head>
+<body>
+  <sdpi-item style="display:none"><span></span></sdpi-item>
+
+  <!-- OBS Connection -->
+  <sdpi-item label="OBS Host">
+    <div style="display:flex;gap:4px;">
+      <input id="obsHost" class="sdpi-input" type="text" placeholder="localhost" style="flex:1;" />
+      <input id="obsPort" class="sdpi-input" type="number" placeholder="4455" min="1" max="65535" style="width:60px;" />
+    </div>
+  </sdpi-item>
+  <sdpi-item label="Password">
+    <input id="obsPassword" class="sdpi-input" type="password" placeholder="(leave empty if none)" />
+  </sdpi-item>
+
+  <div class="status-row">
+    <div class="status-dot disconnected" id="statusDot"></div>
+    <span class="status-text" id="statusText">Not connected</span>
+    <button id="connectBtn" style="margin-left:auto;">Connect</button>
+  </div>
+
+  <!-- Shortcuts -->
+  <sdpi-item label="↓ On Press">
+    <div class="shortcut-row">
+      <input id="keyDownShortcut" type="text" placeholder="Click to record…" readonly />
+      <button id="clearDown">Clear</button>
+    </div>
+  </sdpi-item>
+  <p class="hint">Sent when you PRESS the pedal</p>
+
+  <sdpi-item label="↑ On Release">
+    <div class="shortcut-row">
+      <input id="keyUpShortcut" type="text" placeholder="Click to record…" readonly />
+      <button id="clearUp">Clear</button>
+    </div>
+  </sdpi-item>
+  <p class="hint">Sent when you RELEASE the pedal</p>
+
+  <sdpi-item label="Press enabled">
+    <input id="keyDownEnabled" type="checkbox" />
+  </sdpi-item>
+  <sdpi-item label="Release enabled">
+    <input id="keyUpEnabled" type="checkbox" />
+  </sdpi-item>
+
+  <script>
+    const MODIFIERS = new Set(["Control", "Shift", "Alt", "Meta"]);
+    const KEY_MAP = {
+      " ": "Space", Enter: "Enter", Escape: "Esc", Tab: "Tab",
+      Backspace: "Backspace", Delete: "Delete", Insert: "Insert",
+      Home: "Home", End: "End", PageUp: "PageUp", PageDown: "PageDown",
+      ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right",
+    };
+    const NUMPAD_CODES = {
+      Numpad0: "Num0", Numpad1: "Num1", Numpad2: "Num2", Numpad3: "Num3", Numpad4: "Num4",
+      Numpad5: "Num5", Numpad6: "Num6", Numpad7: "Num7", Numpad8: "Num8", Numpad9: "Num9",
+      NumpadDecimal: "NumDecimal", NumpadAdd: "NumAdd", NumpadSubtract: "NumSubtract",
+      NumpadMultiply: "NumMultiply", NumpadDivide: "NumDivide",
+    };
+
+    let settings = {
+      obsHost: "localhost",
+      obsPort: 4455,
+      obsPassword: "",
+      keyDownShortcut: "",
+      keyUpShortcut: "",
+      keyDownEnabled: true,
+      keyUpEnabled: true,
+      label: "",
+    };
+
+    function applyToUI() {
+      document.getElementById("obsHost").value        = settings.obsHost || "localhost";
+      document.getElementById("obsPort").value        = settings.obsPort || 4455;
+      document.getElementById("obsPassword").value    = settings.obsPassword || "";
+      document.getElementById("keyDownShortcut").value = settings.keyDownShortcut;
+      document.getElementById("keyUpShortcut").value   = settings.keyUpShortcut;
+      document.getElementById("keyDownEnabled").checked = settings.keyDownEnabled !== false;
+      document.getElementById("keyUpEnabled").checked   = settings.keyUpEnabled !== false;
+    }
+
+    function mergeAndApply(s) {
+      if (!s || typeof s !== "object") return;
+      Object.assign(settings, s);
+      applyToUI();
+    }
+
+    applyToUI();
+
+    const API = "http://127.0.0.1:57432";
+    let _pollTimer = null;
+
+    function startPolling() {
+      if (_pollTimer) return;
+      _pollTimer = setInterval(async () => {
+        try {
+          const ctx = _actionContext ?? "";
+          const r = await fetch(`${API}/obs-status?ctx=${encodeURIComponent(ctx)}`);
+          const { status } = await r.json();
+          updateStatusUI(status);
+        } catch {}
+      }, 1500);
+    }
+
+    async function connectObs() {
+      updateStatusUI("connecting");
+      try {
+        await fetch(`${API}/obs-connect`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ctx: _actionContext ?? "", settings }),
+        });
+      } catch {}
+    }
+
+    // Load settings then start polling
+    SDPIComponents.streamDeckClient.getSettings().then(s => {
+      const data = s?.settings ?? s;
+      if (data && typeof data === "object" && Object.keys(data).length > 0) mergeAndApply(data);
+      startPolling();
+    });
+
+    document.getElementById("connectBtn").addEventListener("click", connectObs);
+
+    function updateStatusUI(status) {
+      const dot  = document.getElementById("statusDot");
+      const text = document.getElementById("statusText");
+      dot.className = "status-dot " + status;
+      const labels = { connected: "Connected", connecting: "Connecting…", disconnected: "Disconnected", error: "Connection error" };
+      text.textContent = labels[status] || status;
+    }
+
+    async function save() {
+      await SDPIComponents.streamDeckClient.setSettings({ ...settings });
+    }
+
+    function buildShortcut(e) {
+      const parts = [];
+      if (e.ctrlKey)  parts.push("Ctrl");
+      if (e.shiftKey) parts.push("Shift");
+      if (e.altKey)   parts.push("Alt");
+      const key = e.key;
+      if (!MODIFIERS.has(key)) {
+        const numpad = NUMPAD_CODES[e.code];
+        if (numpad) {
+          parts.push(numpad);
+        } else {
+          const mapped = KEY_MAP[key];
+          if (mapped) {
+            parts.push(mapped);
+          } else if (key.startsWith("F") && !isNaN(parseInt(key.slice(1)))) {
+            parts.push(key);
+          } else if (key.length === 1) {
+            parts.push(key.toUpperCase());
+          } else {
+            return null;
+          }
+        }
+      }
+      return parts.length > 0 && !MODIFIERS.has(key) ? parts.join("+") : null;
+    }
+
+    function setupRecorder(inputId, settingKey, clearBtnId) {
+      const input    = document.getElementById(inputId);
+      const clearBtn = document.getElementById(clearBtnId);
+      input.addEventListener("focus", () => { input.classList.add("recording"); input.placeholder = "Press your shortcut…"; });
+      input.addEventListener("blur",  () => { input.classList.remove("recording"); input.placeholder = "Click to record…"; });
+      input.addEventListener("keydown", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const shortcut = buildShortcut(e);
+        if (!shortcut) return;
+        input.value = shortcut;
+        settings[settingKey] = shortcut;
+        input.blur();
+        save();
+      });
+      clearBtn.addEventListener("click", () => {
+        input.value = "";
+        settings[settingKey] = "";
+        save();
+      });
+    }
+
+    setupRecorder("keyDownShortcut", "keyDownShortcut", "clearDown");
+    setupRecorder("keyUpShortcut",   "keyUpShortcut",   "clearUp");
+
+    document.getElementById("obsHost").addEventListener("change", (e) => { settings.obsHost = e.target.value.trim() || "localhost"; save(); });
+    document.getElementById("obsPort").addEventListener("change", (e) => { settings.obsPort = parseInt(e.target.value) || 4455; save(); });
+    document.getElementById("obsPassword").addEventListener("change", (e) => { settings.obsPassword = e.target.value; save(); });
+    document.getElementById("keyDownEnabled").addEventListener("change", (e) => { settings.keyDownEnabled = e.target.checked; save(); });
+    document.getElementById("keyUpEnabled").addEventListener("change",   (e) => { settings.keyUpEnabled   = e.target.checked; save(); });
+  </script>
+</body>
+</html>

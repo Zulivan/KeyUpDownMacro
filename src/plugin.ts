@@ -1,10 +1,17 @@
 import { streamDeck } from "@elgato/streamdeck";
 import { KeyMacroAction } from "./actions/key-macro.js";
 import { UpDownLogicAction } from "./actions/updown-logic.js";
-import { warmupKeyboard } from "./keyboard.js";
+import { ObsHotkeyAction, ObsHotkeySettings } from "./actions/obs-hotkey.js";
+import { warmupKeyboard, startWindowServer, setObsConnectCallback } from "./keyboard.js";
 
+const obsAction = new ObsHotkeyAction();
 streamDeck.actions.registerAction(new KeyMacroAction());
 streamDeck.actions.registerAction(new UpDownLogicAction());
+streamDeck.actions.registerAction(obsAction);
+
+setObsConnectCallback((contextId, settings) => {
+  obsAction.connectFromHttp(contextId, settings as ObsHotkeySettings);
+});
 
 streamDeck.connect().catch((err) => {
   console.error("[plugin] connect() failed:", err.message);
@@ -12,3 +19,4 @@ streamDeck.connect().catch((err) => {
 });
 
 warmupKeyboard();
+startWindowServer();
